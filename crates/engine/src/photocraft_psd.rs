@@ -140,6 +140,7 @@ pub(crate) fn psd_key(mode: BlendMode) -> ([u8; 4], Option<&'static str>) {
 }
 
 /// The blend mode a PSD key stands for (unknown keys blend as Normal).
+#[cfg(not(target_arch = "wasm32"))]
 pub(crate) fn mode_of(key: &[u8; 4]) -> BlendMode {
     use BlendMode as B;
     match key {

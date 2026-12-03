@@ -686,7 +686,8 @@ mod tests {
         // A generator in the mask: the layer's alpha is the mask the compositor evaluates.
         let fill = s.selected_layer().unwrap();
         execute(&mut s, "mask.add.black", &Value::Null).unwrap();
-        execute(&mut s, "effect.add.generator", &json!({"generator": "position"})).unwrap();
+        execute(&mut s, "effect.add.generator", &json!({"generator": "position", "rightLeftWeight": 1.0, "topBottomWeight": 0.0, "frontBackWeight": 0.0}))
+            .unwrap();
         s.update();
         let r = execute(&mut s, SEND, &json!({"dir": dir.path().display().to_string(), "channels": ["baseColor"], "format": "ora", "open": false})).unwrap();
         let path = std::path::PathBuf::from(r["files"][0].as_str().unwrap());
@@ -702,8 +703,8 @@ mod tests {
         };
         let (x, y) = (64u32, 64u32);
         let mask = s.with_inputs(0, |inp| texturecraft_compose::mask_at(inp, fill, &[(x, y)])).unwrap()[0];
+        assert!(mask > 0.0 && mask < 1.0, "the generator partly reveals the fill: {mask}");
         let alpha = img.get_pixel(x - x0, y - y0).0[3] as f32 / 65535.0;
-        assert!(mask > 0.0, "the generator shows part of the fill: {mask}");
         assert!((alpha - mask).abs() < 2.0 / 255.0, "alpha {alpha} vs mask {mask}");
     }
 

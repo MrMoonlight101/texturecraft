@@ -14,15 +14,22 @@
 //!
 //! The whole update is one undo step.
 
-use std::collections::{BTreeMap, BTreeSet};
+#[cfg(not(target_arch = "wasm32"))]
+use std::collections::BTreeMap;
+use std::collections::BTreeSet;
 
 use serde_json::{Value, json};
-use texturecraft_core::{BlendMode, Channel, ChannelBlend, ChannelKind, Effect, EffectKind, Layer, LayerId, LayerKind, Mask, MaskBackground};
+use texturecraft_core::{BlendMode, Channel, ChannelKind, LayerId, LayerKind};
+#[cfg(not(target_arch = "wasm32"))]
+use texturecraft_core::{ChannelBlend, Effect, EffectKind, Layer, Mask, MaskBackground};
+#[cfg(not(target_arch = "wasm32"))]
 use texturecraft_formats::psd::{self, ReadDocument, ReadKind, ReadLayer, ReadMask};
 use texturecraft_texel::{TileImage, from_u16, from_u16_signed, to_u16, to_u16_signed};
 
 use crate::commands::{CommandSpec, always, bad};
-use crate::photocraft_psd::{Role, Sent, SentMap, decode, mode_of, record};
+use crate::photocraft_psd::decode;
+#[cfg(not(target_arch = "wasm32"))]
+use crate::photocraft_psd::{Role, Sent, SentMap, mode_of, record};
 use crate::{EngineError, Result, Session, cmd};
 
 pub fn specs() -> Vec<CommandSpec> {
@@ -82,12 +89,14 @@ pub fn channel_from_name(name: &str, set: &[Channel]) -> Option<Channel> {
 
 /// Where a layer with no channel keeps its painting until it gets one: the set's first colour
 /// channel, else its first channel.
+#[cfg(not(target_arch = "wasm32"))]
 fn holding_channel(set: &[Channel]) -> Option<Channel> {
     set.iter().copied().find(|c| c.kind() == ChannelKind::Color).or_else(|| set.first().copied())
 }
 
 /// Mirror `doc`, saved from a document sent as `sent`, into texture set `ts`. Returns the new
 /// record (for the next save) and notes on what changed in a way the user may not expect.
+#[cfg(not(target_arch = "wasm32"))]
 pub(crate) fn apply(s: &mut Session, ts: usize, doc: &ReadDocument, sent: &SentMap) -> Result<(SentMap, Vec<String>)> {
     let size = s.caches.get(ts).map(|c| c.size).ok_or_else(|| EngineError::Other(format!("no texture set {ts}")))?;
     if (doc.width, doc.height) != size {
@@ -105,6 +114,7 @@ pub(crate) fn apply(s: &mut Session, ts: usize, doc: &ReadDocument, sent: &SentM
     Ok((a.next, a.notes))
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 struct Apply<'a> {
     s: &'a mut Session,
     ts: usize,
@@ -124,6 +134,7 @@ fn other(e: impl std::fmt::Display) -> EngineError {
     EngineError::Other(e.to_string())
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 impl Apply<'_> {
     fn note(&mut self, msg: String) {
         if !self.notes.contains(&msg) {
